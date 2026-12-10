@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gutmim"
+version = "0.1.0"
+description = "Gut microbiome representation and community reconstruction"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "einops", "performer-pytorch"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+gutmim = "gutmim.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
