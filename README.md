@@ -14,7 +14,7 @@ python -m pip install .
 
 完整模型位于 [`pretrained/gutmim/`](pretrained/gutmim/)，其中的大文件由 Git LFS 管理。
 模型加载需要该目录中的全部文件，仅下载 `model.pt` 不足以运行。
-软件不会自动选择模型、下载训练数据或重新拟合先验。
+普通推理不会自动选择模型、下载训练数据或重新拟合先验。
 
 ## 提取表征
 
@@ -76,6 +76,27 @@ gutmim --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.
 
 输出文件不会覆盖已有文件。
 
+
+## 完整从头预训练
+
+`pretrain_from_scratch(...)` 可以仅凭用户训练丰度与 taxonomy 构建参考树、词表、taxonomy 先验、co-occurrence 先验，并随机初始化主模型完成预训练；不需要下载已有模型。
+验证集只用于评估和选模，不参与资产构建。
+
+```python
+from gutmim import pretrain_from_scratch, ScratchConfig, PretrainingConfig
+result = pretrain_from_scratch(
+    train_abundance=train_abundance, taxonomy=taxonomy,
+    validation_abundance=validation_abundance,
+    output_dir="artifacts/scratch_training",
+    scratch_config=ScratchConfig(taxonomy_steps=2000),
+    training_config=PretrainingConfig(epochs=3, batch_size=8),
+)
+```
+
+仅从头预训练时可以跳过已发布权重的下载，直接安装源码软件包。
+完整参数、产物和数据约束见 [从头预训练说明](docs/from_scratch.md)。
+命令行：`gutmim-train --config examples/train_from_scratch.json`，此配置不需要 `model_dir`。
+31 项测试与独立从头训练的结果见 [验证报告](validation/from_scratch.json)。
 
 ## 用户数据预训练与下游微调
 

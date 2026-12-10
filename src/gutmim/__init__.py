@@ -15,3 +15,6 @@ __all__ += ["GutMIMDataset", "GutMIMForClassification", "GutMIMForRegression",
 
 from gutmim.keystoneness import GutMIMKeystoneness, KeystonenessResult
 __all__ += ["GutMIMKeystoneness", "KeystonenessResult"]
+
+from gutmim.scratch import ScratchConfig, ScratchPretrainingResult, build_scratch_bundle, pretrain_from_scratch
+__all__ += ["ScratchConfig", "ScratchPretrainingResult", "build_scratch_bundle", "pretrain_from_scratch"]

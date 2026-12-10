@@ -21,7 +21,7 @@ class FrozenCooccurrence(nn.Module):
         payload = torch.load(path, map_location="cpu", weights_only=True)
         if payload.get("schema") != "gutmim.cooccurrence_encoder":
             raise ValueError("co-occurrence asset schema is not the current data-identity format")
-        if payload.get("identity_contract") != IDENTITY_CONTRACT:
+        if payload.get("identity_contract") != pool.identity_contract:
             raise ValueError("co-occurrence identity contract is invalid")
         if payload.get("pool_fingerprint") != pool.pool_fingerprint or payload.get("reference_sha256") != pool.reference_sha256 or payload.get("parser_fingerprint") != pool.parser_fingerprint:
             raise ValueError("co-occurrence asset does not match the supplied reference pool")

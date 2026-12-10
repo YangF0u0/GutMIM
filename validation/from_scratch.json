@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "scope": "short synthetic-data full-scratch integration; not convergence or biological performance evaluation",
+  "unit_tests": {
+    "status": "passed",
+    "count": 31
+  },
+  "pretrained_assets_used": false,
+  "external_asset_reads": 0,
+  "checked_asset_loads": 24,
+  "optimizer_steps": 2,
+  "checks": {
+    "train_only_tree_and_vocabulary": "passed",
+    "trained_taxonomy_prior": "passed",
+    "untruncated_sparse_PPMI_SVD": "passed",
+    "random_main_model_updates": "passed",
+    "validation_does_not_change_assets": "passed",
+    "unseen_validation_identity_not_fuzzy_matched": "passed",
+    "validation_selection": "passed",
+    "independent_save_load": "passed",
+    "downstream_head": "passed",
+    "keystoneness": "passed",
+    "CLI_without_model_directory": "passed"
+  }
+}

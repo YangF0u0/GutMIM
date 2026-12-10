@@ -43,11 +43,11 @@ taxonomy 遮罩同时隐藏身份、残差、taxonomy 先验和 co-occurrence �
 丰度任务保留可见上下文，以可见 token 的均值重新中心化输入和目标，防止原始 CLR 零和性质泄漏目标。
 只有一个有效 token 的样本不参与丰度损失，但仍可参与可监督的 taxonomy 损失。
 
-当前支持复用模型包中的冻结参考树、taxonomy/co-occurrence 先验及任务词表。
+本节的继续预训练接口复用模型包中的冻结参考树、taxonomy/co-occurrence 先验及任务词表。
 不在任务词表中的身份可以参与丰度目标，但不会伪造 taxonomy 标签；`history` 明确记录
 `taxonomy_supported_tokens`、`taxonomy_unsupported_tokens` 和 `abundance_singleton_samples`。
 如果整份数据对启用的目标都没有有效监督，训练会报错。
-本接口不从用户数据重建参考树、任务词表、taxonomy 先验或 co-occurrence 先验。
+需要全部资产从用户训练数据构建时，使用 [完整从头预训练](from_scratch.md) 中的 `pretrain_from_scratch` 接口。
 
 ## 随机初始化主模型
 

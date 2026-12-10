@@ -1,0 +1,31 @@
+{
+  "mode": "from_scratch",
+  "train": {
+    "abundance": "train_abundance.json",
+    "taxonomy": "taxonomy.json"
+  },
+  "validation": {
+    "abundance": "validation_abundance.json",
+    "taxonomy": "taxonomy.json"
+  },
+  "output_dir": "../artifacts/scratch_training",
+  "scratch": {
+    "max_length": 512,
+    "seed": 42,
+    "taxonomy_steps": 2000,
+    "taxonomy_batch_size": 1024,
+    "cooccurrence_min_prevalence": 2,
+    "cooccurrence_support": 1.0
+  },
+  "training": {
+    "epochs": 3,
+    "batch_size": 8,
+    "learning_rate": 0.0001,
+    "device": "cpu"
+  },
+  "model_config": {
+    "d_model": 512,
+    "num_layers": 6,
+    "num_heads": 8
+  }
+}

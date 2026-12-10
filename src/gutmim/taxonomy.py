@@ -19,6 +19,11 @@ NO_LOCAL_FEATURE_ID = 0
 DATA_IDENTITY_SCHEMA = "guttum.data_identity.silva_reference"
 DATA_TASK_VOCABULARY_SCHEMA = "guttum.reference_task_vocabulary"
 IDENTITY_CONTRACT = "confirmed-silva-node;unresolved-raw-feature;train-reference-subtree"
+
+USER_DATA_IDENTITY_SCHEMA = "gutmim.data_identity.user_taxonomy"
+USER_TASK_VOCABULARY_SCHEMA = "gutmim.user_task_vocabulary"
+USER_IDENTITY_CONTRACT = "confirmed-reference-node;unresolved-raw-feature;train-reference-subtree"
+
 MISSING_TAXON_LABELS = frozenset({
     "", "na", "n/a", "none", "null", "nan", "unknown", "unclassified",
     "unidentified", "not available", "not assigned", "not applicable", "-", "__",
@@ -209,6 +214,14 @@ class TaxonomyPool:
     parser_fingerprint: str
 
     @property
+    def identity_namespace(self) -> str:
+        return str(self.manifest.get("identity_namespace", "silva"))
+
+    @property
+    def identity_contract(self) -> str:
+        return USER_IDENTITY_CONTRACT if self.identity_namespace == "reference" else IDENTITY_CONTRACT
+
+    @property
     def node_count(self) -> int:
         return len(self.nodes)
 
@@ -237,6 +250,8 @@ class TaxonomyPool:
             raise TaxonomyResolutionError("taxonomy pool is not the canonical reference-tree schema")
         if manifest.get("special_tokens") != {"PAD": 0, "NORMAL": 1}:
             raise TaxonomyResolutionError("taxonomy pool must use PAD=0 and NORMAL=1 only")
+        if manifest.get("identity_namespace", "silva") not in {"silva", "reference"}:
+            raise TaxonomyResolutionError("unsupported reference identity namespace")
         reference = manifest.get("reference", {})
         if reference.get("parser_fingerprint") != REFERENCE_PARSER_FINGERPRINT:
             raise TaxonomyResolutionError("reference parser rules do not match the pool manifest")
@@ -295,7 +310,7 @@ class TaxonomyResolver:
         supplied_evidence = {_normalise_label(key): str(value).strip() for key, value in payload.get("label_replacement_evidence", {}).items()}
         if any(not supplied_evidence.get(_normalise_label(key)) for key in supplied):
             raise TaxonomyResolutionError("every explicit label synonym requires evidence")
-        self.default_phylum_aliases = default_phyla
+        self.default_phylum_aliases = default_phyla if pool.identity_namespace == "silva" else {}
         self.explicit_aliases = {_normalise_label(key): _normalise_label(value) for key, value in supplied.items()}
         self.alias_evidence = {
             "bacillota": "NCBI Taxonomy taxon 1239; full SILVA path required",
@@ -429,7 +444,7 @@ class TaxonomyResolver:
         reference_path, evidence = self._reference_labels(source_name, data_path)
         reference_depth = sum(bool(value) for value in reference_path)
         confirmed_node = self.pool.anchor_index.get(tuple(reference_path[:reference_depth]))
-        near_candidates = [] if confirmed_node is not None else self._near_path_candidates(reference_path, reference_depth)
+        near_candidates = [] if confirmed_node is not None or self.pool.identity_namespace != "silva" else self._near_path_candidates(reference_path, reference_depth)
         eligible = [candidate for candidate in near_candidates if candidate["eligible"]]
         accepted = eligible[0] if len(eligible) == 1 else None
         candidate_audit = {
@@ -444,7 +459,7 @@ class TaxonomyResolver:
                 matched_node, tuple(int(value) for value in node["reference_level_ids"]),
                 tuple(index < data_depth for index in range(TAXONOMY_DIMENSION)),
                 data_depth, data_depth, "parsed", "confirmed", source_name, original,
-                data_path, f"silva:{matched_node}", tuple(str(value) for value in node["labels"]),
+                data_path, f"{self.pool.identity_namespace}:{matched_node}", tuple(str(value) for value in node["labels"]),
                 {
                     "feature_key": feature_key, "provided_path": list(data_path),
                     "reference_query_path": list(reference_path), "reference_path": list(node["labels"]),
@@ -472,7 +487,7 @@ class TaxonomyResolver:
         else:
             node = self.pool.nodes[matched_node]
             confirmed = matched_depth == data_depth == reference_depth
-            result = TaxonomyResolution(matched_node, tuple(int(value) for value in node["reference_level_ids"]), tuple(index < matched_depth for index in range(TAXONOMY_DIMENSION)), matched_depth, data_depth, "parsed", "confirmed" if confirmed else "ancestor", source_name, original, data_path, f"silva:{matched_node}" if confirmed else raw_identity, tuple(str(value) for value in node["labels"]), {
+            result = TaxonomyResolution(matched_node, tuple(int(value) for value in node["reference_level_ids"]), tuple(index < matched_depth for index in range(TAXONOMY_DIMENSION)), matched_depth, data_depth, "parsed", "confirmed" if confirmed else "ancestor", source_name, original, data_path, f"{self.pool.identity_namespace}:{matched_node}" if confirmed else raw_identity, tuple(str(value) for value in node["labels"]), {
                 "feature_key": feature_key, "provided_path": list(data_path), "reference_query_path": list(reference_path), "reference_path": list(node["labels"]), "reference_anchor_id": matched_node, "provided_depth": data_depth, "reference_match_depth": matched_depth, "alias_applied": bool(evidence), "mapping_basis": evidence or ["normalization_only"], "annotation_status": annotation_status, **candidate_audit,
             })
         self._text_cache[key] = result
@@ -501,9 +516,15 @@ class TaskVocabulary:
     def load(cls, manifest_path: str | Path) -> "TaskVocabulary":
         path = Path(manifest_path).expanduser().resolve()
         manifest = json.loads(path.read_text(encoding="utf-8"))
-        if manifest.get("schema") != DATA_TASK_VOCABULARY_SCHEMA or manifest.get("identity_schema") != DATA_IDENTITY_SCHEMA:
-            raise TaxonomyResolutionError("task vocabulary must use the confirmed SILVA reference identity schema")
-        if manifest.get("identity_contract") != IDENTITY_CONTRACT:
+        namespace = manifest.get("identity_namespace", "silva")
+        definitions = {"silva": (DATA_TASK_VOCABULARY_SCHEMA, DATA_IDENTITY_SCHEMA, IDENTITY_CONTRACT),
+                       "reference": (USER_TASK_VOCABULARY_SCHEMA, USER_DATA_IDENTITY_SCHEMA, USER_IDENTITY_CONTRACT)}
+        if namespace not in definitions:
+            raise TaxonomyResolutionError("unsupported task identity namespace")
+        task_schema, identity_schema, identity_contract = definitions[namespace]
+        if manifest.get("schema") != task_schema or manifest.get("identity_schema") != identity_schema:
+            raise TaxonomyResolutionError("task vocabulary identity schema does not match its namespace")
+        if manifest.get("identity_contract") != identity_contract:
             raise TaxonomyResolutionError("task vocabulary identity contract does not match the reference resolver")
         levels = manifest.get("levels", [])
         if len(levels) != TAXONOMY_DIMENSION:
@@ -527,7 +548,7 @@ class TaskVocabulary:
         for node in range(1, n):
             if not 0 <= parents[node] < node or not 1 <= depths[node] <= TAXONOMY_DIMENSION or depths[parents[node]] + 1 != depths[node]:
                 raise TaxonomyResolutionError("task parent/depth mismatch")
-            if reference_ids[node] <= 0 or task_keys[node] != f"silva:{reference_ids[node]}":
+            if reference_ids[node] <= 0 or task_keys[node] != f"{namespace}:{reference_ids[node]}":
                 raise TaxonomyResolutionError("task key/reference node mismatch")
         for depth, nodes in enumerate(level_nodes, 1):
             if len(set(nodes)) != len(nodes) or set(nodes) != {node for node in range(1, n) if depths[node] == depth}:
@@ -544,7 +565,7 @@ class TaskVocabulary:
             key = str(row["data_taxon_key"])
             reference = int(row["confirmed_reference_node_id"])
             labels = tuple(str(value) for value in row.get("reference_path", ()))
-            if key in data_by_key or (reference > 0 and key != f"silva:{reference}") or (reference == 0 and not key.startswith("raw:")) or reference < 0:
+            if key in data_by_key or (reference > 0 and key != f"{namespace}:{reference}") or (reference == 0 and not key.startswith("raw:")) or reference < 0:
                 raise TaxonomyResolutionError("invalid or duplicate SILVA/raw identity")
             if (reference > 0 and not 1 <= len(labels) <= TAXONOMY_DIMENSION) or (reference == 0 and labels):
                 raise TaxonomyResolutionError("confirmed reference path mismatch")
@@ -558,7 +579,7 @@ class TaskVocabulary:
         if set(residual_by_key) != set(data_by_key) or any(value <= 0 for value in residual_by_key.values()) or len(set(residual_by_key.values())) != len(residual_by_key):
             raise TaxonomyResolutionError("invalid frozen residual registry")
         task_by_key = {str(key): int(value) for key, value in manifest.get("task_node_by_data_taxon_key", {}).items()}
-        confirmed_keys = {key for key in data_by_key if key.startswith("silva:")}
+        confirmed_keys = {key for key in data_by_key if key.startswith(namespace + ":")}
         if set(task_by_key) != confirmed_keys or set(manifest.get("level_ids_by_data_taxon_key", {})) != confirmed_keys:
             raise TaxonomyResolutionError("confirmed identity/task mapping mismatch")
         for key, node in task_by_key.items():
@@ -576,7 +597,7 @@ class TaskVocabulary:
             raise TaxonomyResolutionError("task terminal references an invalid identity")
         identity_definition = [{"data_taxon_id": row["data_taxon_id"], "data_taxon_key": row["data_taxon_key"],
                                 "confirmed_reference_node_id": row["confirmed_reference_node_id"]} for row in registry]
-        identity_hash = hashlib.sha256(json.dumps({"registry": identity_definition, "identity_schema": DATA_IDENTITY_SCHEMA}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        identity_hash = hashlib.sha256(json.dumps({"registry": identity_definition, "identity_schema": identity_schema}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         task_definition = {key: value for key, value in manifest.items() if key not in {"data_identity_registry", "task_fingerprint"}}
         task_hash = hashlib.sha256(json.dumps(task_definition, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         if identity_hash != manifest.get("data_identity_fingerprint") or task_hash != manifest.get("task_fingerprint"):

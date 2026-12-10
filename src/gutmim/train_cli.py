@@ -10,14 +10,31 @@ from gutmim.artifacts import read_json
 def run(config_path):
     config_path = Path(config_path).expanduser().resolve()
     config = read_json(config_path)
-    allowed = {"mode", "model_dir", "initialization", "model_config", "task", "training", "objective", "train", "validation", "output_dir"}
-    if set(config) - allowed or not {"mode", "model_dir", "train", "output_dir"}.issubset(config):
+    allowed = {"mode", "model_dir", "initialization", "model_config", "task", "training", "objective", "train", "validation", "output_dir", "scratch"}
+    if set(config) - allowed or not {"mode", "train", "output_dir"}.issubset(config):
         raise ValueError("training configuration has missing or unsupported fields")
     def path(value):
         if not isinstance(value, str) or not value:
             raise ValueError("configuration paths must be nonempty strings")
         result = Path(value).expanduser()
         return result if result.is_absolute() else config_path.parent / result
+    if config["mode"] == "from_scratch":
+        from gutmim.scratch import ScratchConfig,pretrain_from_scratch
+        if "model_dir" in config or "initialization" in config or config.get("task") or config.get("objective"):
+            raise ValueError("from_scratch uses user training data and never accepts a pretrained model directory")
+        def raw_data(value):
+            if not isinstance(value,dict) or set(value)!={"abundance","taxonomy"}:
+                raise ValueError("scratch datasets require explicit abundance and taxonomy files, without labels")
+            return read_json(path(value["abundance"])),read_json(path(value["taxonomy"]))
+        train_abundance,taxonomy=raw_data(config["train"])
+        validation_abundance,validation_taxonomy=(None,None) if config.get("validation") is None else raw_data(config["validation"])
+        result=pretrain_from_scratch(train_abundance=train_abundance,taxonomy=taxonomy,
+            validation_abundance=validation_abundance,validation_taxonomy=validation_taxonomy,output_dir=path(config["output_dir"]),
+            scratch_config=ScratchConfig(**config.get("scratch",{})),training_config=PretrainingConfig(**config.get("training",{})),
+            model_kwargs=config.get("model_config"))
+        return {"history":result.history,"asset_build":result.asset_report}
+    if "model_dir" not in config or config.get("scratch"):
+        raise ValueError("other training modes require model_dir and do not build new assets")
     model_dir = path(config["model_dir"])
     processor = GutMIMProcessor.from_pretrained(model_dir)
     def dataset(value):
