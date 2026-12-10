@@ -80,6 +80,29 @@ class GutMIMModel(nn.Module):
         model._bundle_root = root
         return model
 
+    @classmethod
+    def from_assets(cls, directory, *, config=None, seed=42, device="cpu"):
+        from gutmim.artifacts import read_json, validate_bundle
+        from gutmim.configuration import GutMIMConfig
+        from gutmim.taxonomy import TaskVocabulary
+        root, _manifest = validate_bundle(directory)
+        cfg = GutMIMConfig(**read_json(root / "config.json")) if config is None else config
+        if not isinstance(cfg, GutMIMConfig):
+            raise TypeError("config must be a GutMIMConfig")
+        vocabulary = TaskVocabulary.load(root / "assets/vocabulary.json")
+        if tuple(cfg.data_task_class_counts) != tuple(vocabulary.class_counts):
+            raise ValueError("model class counts must match the fixed task vocabulary")
+        if cfg.max_len != read_json(root / "processing.json")["max_length"]:
+            raise ValueError("random initialization must retain the bundle sequence limit; shorten inputs with processor max_length")
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed)
+            model = cls(cfg, pool_manifest=str(root / "assets/pool.json"),
+                        taxonomy_asset=str(root / "assets/taxonomy.pt"),
+                        data_task_vocabulary=str(root / "assets/vocabulary.json"),
+                        cooccurrence_asset=str(root / "assets/cooccurrence.pt"))
+        model._bundle_root = root
+        return model.to(device)
+
     def save_pretrained(self, directory):
         import dataclasses
         import shutil

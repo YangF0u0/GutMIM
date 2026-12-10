@@ -1,0 +1,76 @@
+{
+  "status": "passed",
+  "scope": "short synthetic-data integration checks, not task performance evaluation",
+  "unit_tests": {
+    "status": "passed",
+    "count": 17
+  },
+  "source_model_unchanged": true,
+  "source_model_sha256": "028efe011b975501905a3f74eea74b684b68edcb970fafbf37eecccb54bed717",
+  "cases": {
+    "classification": {
+      "status": "passed",
+      "optimizer_steps": 1,
+      "prediction_shape": [
+        2,
+        2
+      ],
+      "frozen_backbone_unchanged": true,
+      "save_load": "passed",
+      "selection": "best_validation_loss"
+    },
+    "regression": {
+      "status": "passed",
+      "optimizer_steps": 1,
+      "prediction_shape": [
+        2,
+        2
+      ],
+      "save_load": "passed",
+      "metrics": {
+        "supervised_loss": 0.7358655333518982,
+        "mae": 1.154112458229065,
+        "mse": 1.9730368852615356,
+        "loss": 0.7358655333518982
+      }
+    },
+    "multilabel": {
+      "status": "passed",
+      "optimizer_steps": 1,
+      "prediction_shape": [
+        2,
+        3
+      ],
+      "backbone_updated": true,
+      "save_load": "passed"
+    },
+    "random_pretraining": {
+      "status": "passed",
+      "optimizer_steps": 2,
+      "unknown_identity_reporting": "passed",
+      "save_load": "passed",
+      "training": {
+        "taxonomy_loss": 19.874221801757812,
+        "abundance_loss": 0.6396312117576599,
+        "loss": 20.513853013515472,
+        "real_tokens": 5,
+        "taxonomy_supported_tokens": 4,
+        "taxonomy_unsupported_tokens": 1,
+        "abundance_singleton_samples": 0
+      }
+    },
+    "continued_pretraining": {
+      "status": "passed",
+      "optimizer_steps": 1,
+      "training": {
+        "taxonomy_loss": 9.368620872497559,
+        "abundance_loss": 0.8804534673690796,
+        "loss": 10.249074339866638,
+        "real_tokens": 4,
+        "taxonomy_supported_tokens": 4,
+        "taxonomy_unsupported_tokens": 0,
+        "abundance_singleton_samples": 0
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ dependencies = ["torch", "numpy", "einops", "performer-pytorch"]
 
 [project.scripts]
 gutmim = "gutmim.cli:main"
+gutmim-train = "gutmim.train_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

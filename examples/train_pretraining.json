@@ -1,0 +1,26 @@
+{
+  "mode": "pretrain",
+  "model_dir": "../pretrained/gutmim",
+  "initialization": "pretrained",
+  "training": {
+    "epochs": 3,
+    "batch_size": 8,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "seed": 42,
+    "device": "cpu",
+    "taxonomy_mask_ratio": 0.15,
+    "abundance_mask_ratio": 0.15,
+    "taxonomy_loss_weight": 1.0,
+    "abundance_loss_weight": 1.0
+  },
+  "train": {
+    "abundance": "train_abundance.json",
+    "taxonomy": "taxonomy.json"
+  },
+  "validation": {
+    "abundance": "validation_abundance.json",
+    "taxonomy": "taxonomy.json"
+  },
+  "output_dir": "../artifacts/pretraining"
+}

@@ -1,6 +1,6 @@
 # GutMIM
 
-GutMIM 用于肠道微生物群的表征提取与遮罩重建。本仓库提供 Python 软件、真实预训练权重、冻结先验和初步推理验证结果。
+GutMIM 提供肠道微生物群的表征提取、遮罩重建、用户数据预训练，以及通用分类和回归微调接口。本仓库提供真实预训练权重与冻结先验。
 
 ## 安装与权重
 
@@ -75,6 +75,30 @@ gutmim --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.
 ```
 
 输出文件不会覆盖已有文件。
+
+
+## 用户数据预训练与下游微调
+
+先用用户提供的丰度、taxonomy 和可选标签建立数据集：
+
+```python
+from gutmim import GutMIMDataset
+train_data = GutMIMDataset(processor, abundance=train_abundance, taxonomy=taxonomy)
+```
+
+继续预训练使用 `GutMIMPretrainer(model, PretrainingConfig(...)).fit(train_data)`；
+也可用 `GutMIMModel.from_assets(model_dir, seed=42)` 随机初始化主模型后训练，冻结先验和词表保持不变。
+
+下游任务使用 `GutMIMForClassification.from_pretrained(model_dir, num_classes=2)` 或
+`GutMIMForRegression.from_pretrained(model_dir, num_targets=1)`，用带标签的 `GutMIMDataset`
+配合 `GutMIMTrainer` 训练。支持二分类、多分类、多标签分类，以及单目标和多目标回归。
+
+可配置轮数、batch size、学习率、weight decay、设备、随机种子、遮罩比例、损失权重、
+类别/目标数量、任务头结构、dropout，以及是否冻结骨干。验证集由用户显式提供。
+
+完整示例与参数说明见 [训练接口文档](docs/training.md)。
+17 项测试及五条短程训练链路的验证结果见 [训练验证报告](validation/training.json)。
+命令行可用 `gutmim-train --config examples/train_classification.json`；示例中的数据文件需由用户提供。
 
 ## 已完成的初步验证
 

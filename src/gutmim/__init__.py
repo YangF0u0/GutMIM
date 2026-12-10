@@ -4,3 +4,11 @@ from gutmim.modeling import GutMIMModel
 from gutmim.processing import GutMIMProcessor, GutMIMBatch
 
 __all__ = ["GutMIMConfig", "GutMIMModel", "GutMIMProcessor", "GutMIMBatch"]
+
+from gutmim.datasets import GutMIMDataset
+from gutmim.tasks import GutMIMForClassification, GutMIMForRegression
+from gutmim.training import GutMIMTrainer, TrainingConfig
+from gutmim.pretraining import GutMIMPretrainer, PretrainingConfig
+
+__all__ += ["GutMIMDataset", "GutMIMForClassification", "GutMIMForRegression",
+            "GutMIMTrainer", "TrainingConfig", "GutMIMPretrainer", "PretrainingConfig"]

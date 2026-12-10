@@ -1,0 +1,30 @@
+{
+  "mode": "classification",
+  "model_dir": "../pretrained/gutmim",
+  "task": {
+    "num_classes": 2,
+    "freeze_backbone": true,
+    "pooling": "mean",
+    "head_hidden_dim": null,
+    "head_dropout": 0.1
+  },
+  "training": {
+    "epochs": 3,
+    "batch_size": 8,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "seed": 42,
+    "device": "cpu"
+  },
+  "train": {
+    "abundance": "train_abundance.json",
+    "taxonomy": "taxonomy.json",
+    "labels": "train_labels.json"
+  },
+  "validation": {
+    "abundance": "validation_abundance.json",
+    "taxonomy": "taxonomy.json",
+    "labels": "validation_labels.json"
+  },
+  "output_dir": "../artifacts/classifier"
+}

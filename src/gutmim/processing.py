@@ -31,12 +31,21 @@ class GutMIMProcessor:
             raise ValueError("co-occurrence availability does not match its vocabulary")
 
     @classmethod
-    def from_pretrained(cls, directory):
-        root, _manifest = validate_bundle(directory)
-        return cls(TaxonomyPool.load(root / "assets/pool.json"),
-                   TaskVocabulary.load(root / "assets/vocabulary.json"),
-                   torch.load(root / "assets/cooccurrence.pt", map_location="cpu", weights_only=True),
-                   read_json(root / "processing.json"))
+    def from_pretrained(cls, directory, *, max_length=None):
+        root, manifest = validate_bundle(directory)
+        processing = read_json(root / "processing.json")
+        if max_length is not None:
+            if isinstance(max_length, bool) or not isinstance(max_length, int) or not 1 <= max_length <= processing["max_length"]:
+                raise ValueError("max_length must be positive and within the bundle sequence limit")
+            processing["max_length"] = max_length
+        result = cls(TaxonomyPool.load(root / "assets/pool.json"),
+                     TaskVocabulary.load(root / "assets/vocabulary.json"),
+                     torch.load(root / "assets/cooccurrence.pt", map_location="cpu", weights_only=True), processing)
+        result.asset_fingerprints = {"taxonomy_pool": result.pool.pool_fingerprint,
+            "taxonomy_encoder": manifest["files"]["assets/taxonomy.pt"],
+            "data_task_vocabulary": result.vocabulary.task_fingerprint,
+            "cooccurrence_asset": manifest["files"]["assets/cooccurrence.pt"]}
+        return result
 
     def __call__(self, *, abundance, taxonomy):
         if not isinstance(abundance, Mapping) or not abundance or not isinstance(taxonomy, Mapping):
