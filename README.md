@@ -100,6 +100,23 @@ train_data = GutMIMDataset(processor, abundance=train_abundance, taxonomy=taxono
 17 项测试及五条短程训练链路的验证结果见 [训练验证报告](validation/training.json)。
 命令行可用 `gutmim-train --config examples/train_classification.json`；示例中的数据文件需由用户提供。
 
+## Keystoneness 模式
+
+使用 `GutMIMKeystoneness` 计算每个样本的模型内 K 评分、候选排序，以及 taxonomy、co-occurrence、abundance 三分支分配。
+
+```python
+from gutmim import GutMIMKeystoneness
+analyzer = GutMIMKeystoneness.from_pretrained("pretrained/gutmim", batch_size=4)
+result = analyzer.score(abundance=abundance, taxonomy=taxonomy)
+top_candidates = result.aggregate(rank="genus").rank(top_k=20)
+result.save("keystoneness.json")
+```
+
+命令行使用 `gutmim --mode keystoneness --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.json --output keystoneness.json`。
+每样本 K 归一化为一，三分支 `C = K × gate` 且加和等于 K。K 用于模型内候选识别，生态学因果解释需要进一步验证。
+参数、分解定义和聚合规则见 [Keystoneness 说明](docs/keystoneness.md)。
+25 项测试及真实权重公式一致性检查的结果见 [Keystoneness 验证报告](validation/keystoneness.json)。
+
 ## 已完成的初步验证
 
 已在计算节点完成软件安装、合成输入契约测试、真实权重严格加载、表征提取、PAD 隔离、遮罩重建、

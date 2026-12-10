@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "scope": "synthetic-input integration and source-formula equivalence, not ecological causality validation",
+  "unit_tests": {
+    "status": "passed",
+    "count": 25
+  },
+  "sample_count": 2,
+  "scored_token_counts": [
+    2,
+    1
+  ],
+  "selected_layer_count": 6,
+  "source_K_maximum_absolute_error": 0.0,
+  "checks": {
+    "source_K_equivalence": "passed",
+    "named_gate_component_equivalence": "passed",
+    "K_normalization": "passed",
+    "component_conservation": "passed",
+    "padding_batch_invariance": "passed",
+    "genus_aggregation": "passed",
+    "last_layer_selection": "passed",
+    "hook_and_mode_restoration": "passed",
+    "representation_unchanged": "passed",
+    "JSON_and_topk": "passed",
+    "CLI": "passed",
+    "task_bundle_loading": "passed"
+  },
+  "source_model_unchanged": true,
+  "source_model_sha256": "028efe011b975501905a3f74eea74b684b68edcb970fafbf37eecccb54bed717"
+}

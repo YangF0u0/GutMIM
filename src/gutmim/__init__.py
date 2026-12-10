@@ -12,3 +12,6 @@ from gutmim.pretraining import GutMIMPretrainer, PretrainingConfig
 
 __all__ += ["GutMIMDataset", "GutMIMForClassification", "GutMIMForRegression",
             "GutMIMTrainer", "TrainingConfig", "GutMIMPretrainer", "PretrainingConfig"]
+
+from gutmim.keystoneness import GutMIMKeystoneness, KeystonenessResult
+__all__ += ["GutMIMKeystoneness", "KeystonenessResult"]
