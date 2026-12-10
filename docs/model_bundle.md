@@ -55,7 +55,7 @@ sbatch export.slurm
 
 ## Validation
 
-Install the test extra in the prepared compute environment. From the directory containing
+The synthetic contract tests use the Python standard library and the package dependencies. From the directory containing
 `validate.slurm`, set `GUTMIM_PYTHON` and `GUTMIM_MODEL`, then:
 
 ```bash
@@ -63,7 +63,7 @@ mkdir -p logs
 sbatch validate.slurm
 ```
 
-The validation checks synthetic input contracts, strict model loading, PAD isolation,
+The validation checks strict model loading, PAD isolation,
 finite masked reconstruction, and save/load after relocation. It requires a SILVA-configured
 bundle. A production release also requires comparison against the trusted source model on
 the same canonical inputs. Do not infer that newly generated artifacts have been validated
@@ -74,3 +74,13 @@ merely because the source files compile.
 The package exposes representations and reconstruction. Disease prediction requires a
 separately trained task head. Training orchestration, benchmarking, plotting, raw datasets,
 site configuration, and checkpoint histories stay outside the inference distribution.
+
+## Published checkpoint
+
+The complete pretrained inference bundle is in `pretrained/gutmim/`; use Git LFS to retrieve
+its large assets. Initial compute-node validation is recorded in `validation/inference.json`.
+Synthetic contract tests run with `python -m unittest discover -s tests -v`.
+To compare against a trusted source checkpoint, pass the paired `--source-settings` and
+`--source-root` arguments to `tools/validate_model.py`; these paths are site-local inputs
+and are never recorded in the public validation report. The source comparison checks
+hidden states, abundance predictions, and fusion gate weights on identical canonical inputs.

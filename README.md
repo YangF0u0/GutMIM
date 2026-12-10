@@ -1,30 +1,34 @@
 # GutMIM
 
-A Python interface for gut microbiome representations and community reconstruction.
-The package provides the established gated-fusion Performer model, frozen-prior input
-processing, strict portable model loading, token representations, explicit mean pooling,
-and masked taxonomy/abundance reconstruction.
+GutMIM 用于肠道微生物群的表征提取与遮罩重建。本仓库提供 Python 软件、真实预训练权重、冻结先验和初步推理验证结果。
 
-## Install
+## 安装与权重
 
-Use Python with PyTorch support for your target compute environment, then install from the repository:
+先安装 Python、Git 和 Git LFS，克隆本仓库并进入仓库目录，然后执行：
 
 ```bash
+git lfs install
+git lfs pull
 python -m pip install .
 ```
 
-Model weights, frozen priors, raw datasets, training checkpoints, and private site settings
-are distributed separately. This repository does not download or select a model automatically.
-A working inference session requires a complete local model bundle.
+完整模型位于 [`pretrained/gutmim/`](pretrained/gutmim/)，其中的大文件由 Git LFS 管理。
+模型加载需要该目录中的全部文件，仅下载 `model.pt` 不足以运行。
+软件不会自动选择模型、下载训练数据或重新拟合先验。
 
-## Python usage
+## 提取表征
+
+输入是两个字典：样本到非负丰度的映射，以及特征到 taxonomy 字符串的映射。
+taxonomy 使用从 domain 到 genus 的六级分类；species 注释不参与模型输入。
 
 ```python
 import torch
 from gutmim import GutMIMModel, GutMIMProcessor
 
-processor = GutMIMProcessor.from_pretrained("artifacts/model")
-model = GutMIMModel.from_pretrained("artifacts/model", device="cpu")
+model_dir = "pretrained/gutmim"
+processor = GutMIMProcessor.from_pretrained(model_dir)
+model = GutMIMModel.from_pretrained(model_dir, device="cpu")
+
 batch = processor(
     abundance={"sample_a": {"feature_a": 3.0, "feature_b": 1.0}},
     taxonomy={
@@ -33,48 +37,53 @@ batch = processor(
     },
 )
 with torch.inference_mode():
-    output = model(**batch.model_inputs)
-    token_embeddings = output["hidden_states"]
+    token_output = model.encode(batch.model_inputs)
     sample_embeddings = model.encode(batch.model_inputs, pooling="mean")
+
+print(token_output["hidden_states"].shape)  # 样本数、序列长度、表征维度
+print(sample_embeddings.shape)             # 样本数、表征维度
 ```
 
-`GutMIMBatch` keeps sample IDs, canonical token keys, and resolution audit records outside
-model inputs. `batch.to(device)` moves its tensors. Pooling is always explicit.
-Input taxonomy uses six ranks, from domain through genus; species annotations are ignored.
-Repeated canonical identities are summed, positive identities are selected by abundance
-with canonical-key tie breaking, retained tokens are sorted by key, and CLR is applied once.
-Frozen priors are never refitted on inference samples. Unseen identities use zero residual IDs
-and unavailable co-occurrence entries while retaining resolved reference-prior information.
+`batch.sample_ids` 和 `batch.token_keys` 保存输出对应关系；`batch.audit` 保存 taxonomy 解析记录。
+使用 GPU 时将加载参数改为 `device="cuda"`，并执行 `batch = batch.to("cuda")`。
+样本级聚合需要显式指定 `pooling="mean"`；PAD 不参与聚合。
 
-## Reconstruction
+## 遮罩重建
 
 ```python
 mask = torch.zeros_like(batch.model_inputs["input_mask"])
 mask[0, 0] = True
 reconstruction = model.reconstruct(
-    batch.model_inputs, abundance_mask=mask, taxonomy_mask=mask, top_k=5
+    batch.model_inputs,
+    abundance_mask=mask,
+    taxonomy_mask=mask,
+    top_k=5,
 )
+print(reconstruction["abundance_clr"])
+print(reconstruction["taxonomy_paths"])
 ```
 
-`abundance_clr` contains predictions in CLR space for selected positions, not raw abundance.
-Taxonomy output contains task-node paths, path depths, and log scores. The vocabulary in
-the model bundle maps task nodes to biological labels. Taxonomy reconstruction masks both
-taxonomy and co-occurrence branches to prevent the target identity leaking through a prior.
+丰度预测处于 CLR 空间，不是原始丰度。taxonomy 输出为任务树节点路径、可信深度和 log score，
+节点对应关系见模型包的 `assets/vocabulary.json`。疾病预测还需要相应的已训练任务头。
 
-## Command line
+## 命令行
+
+将上述两个输入字典分别保存为 JSON 后执行：
 
 ```bash
-gutmim --model artifacts/model --abundance abundance.json --taxonomy taxonomy.json --pooling mean --output embeddings.json
+gutmim --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.json --pooling mean --output embeddings.json
 ```
 
-JSON input uses the same mappings as the Python example. Output files are not overwritten.
+输出文件不会覆盖已有文件。
 
-## Model export and validation
+## 已完成的初步验证
 
-See [model bundle documentation](docs/model_bundle.md) for explicitly supplied source assets,
-compute-node export, and relocation/save-load validation. Export settings stay outside this
-repository. The source checkpoint is never modified.
+已在计算节点完成软件安装、合成输入契约测试、真实权重严格加载、表征提取、PAD 隔离、遮罩重建、
+模型搬移后的保存加载，以及导出模型与原始预训练模型的输出一致性检查。
+具体形状、内容哈希和数值误差见 [`validation/inference.json`](validation/inference.json)。
 
-The initial publication has been checked for Python and shell syntax and private-path leaks.
-Runtime tests and real-checkpoint export must be run on a compute node before treating the
-distribution as a validated model release. No numerical equivalence claim is made yet.
+验证使用合成丰度与冻结训练词表中的 taxonomy 身份，确认软件推理链路和模型导出正确性；
+它不代表独立测试集上的疾病预测或生物学性能评估。
+模型包不包含优化器状态、训练样本、服务器路径或私人配置。
+
+自行导出模型或复验时，请参考 [模型包说明](docs/model_bundle.md) 和 `slurm/` 中的脚本。

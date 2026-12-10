@@ -12,5 +12,5 @@ set -euo pipefail
 : "${GUTMIM_MODEL:?Set GUTMIM_MODEL to a portable inference bundle}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 export PYTHONPATH="../src${PYTHONPATH:+:${PYTHONPATH}}"
-"$GUTMIM_PYTHON" -m pytest ../tests -q
+"$GUTMIM_PYTHON" -m unittest discover -s ../tests -v
 "$GUTMIM_PYTHON" ../tools/validate_model.py --model "$GUTMIM_MODEL"

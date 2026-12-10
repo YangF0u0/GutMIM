@@ -1,0 +1,37 @@
+{
+  "schema": "gutmim.taxonomy_pool",
+  "ranks": [
+    "domain",
+    "phylum",
+    "class",
+    "order",
+    "family",
+    "genus"
+  ],
+  "special_tokens": {
+    "NORMAL": 1,
+    "PAD": 0
+  },
+  "class_counts": [
+    3,
+    231,
+    677,
+    1803,
+    2936,
+    10572
+  ],
+  "pool_fingerprint": "deea2b8ba98872ad48a9232a825ac028a77a59856f5a7be494e882dea3bd486b",
+  "reference": {
+    "sha256": "cc6791070078bfb0af37f194b0e01a8ef027ef412089112a7f0837ff246bd71f",
+    "parser_fingerprint": "a196cefd7e859de626008c86953b87fa9606b18fe145347d67c948696f5c1925"
+  },
+  "assets": {
+    "nodes": {
+      "path": "nodes.json",
+      "sha256": "8d5f82635c2ba5fa9cef229b2e2bd313f1a5d6082de9af248e227920b54fc2b4"
+    },
+    "encoder": {
+      "path": "taxonomy.pt"
+    }
+  }
+}

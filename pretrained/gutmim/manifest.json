@@ -1,0 +1,14 @@
+{
+  "schema": "gutmim.inference_bundle",
+  "source_weights_sha256": "6fccdbfb369ad93353f3fb0f99e21df5a13b672d9c762384684559b16c31ea93",
+  "files": {
+    "assets/cooccurrence.pt": "76da39f1e5b3ea140be423b37f00792e3d26e02300a8d33c19b240b1a8fe5f48",
+    "assets/nodes.json": "8d5f82635c2ba5fa9cef229b2e2bd313f1a5d6082de9af248e227920b54fc2b4",
+    "assets/pool.json": "03b532d04d401add674a9ec88d45b2357d1a20f861fcf7a97eb2b2bd55e9f5b3",
+    "assets/taxonomy.pt": "6f40f6a9c1eeb1963cd36e13edad521e56b82259bb3dca874725812ca0ac53df",
+    "assets/vocabulary.json": "d9d458bda70a579eb5d182989ac1523922c0fd188496a97caceb292a5fd290cc",
+    "config.json": "0aede3be4929b92af002cebce9a1081677dcefed4a0c69e79deac1b5a1407f38",
+    "model.pt": "028efe011b975501905a3f74eea74b684b68edcb970fafbf37eecccb54bed717",
+    "processing.json": "f3da13100c3c8bb0552fc54032388cf04e244619275967d2d68ff56f9dc24d96"
+  }
+}

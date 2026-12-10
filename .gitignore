@@ -10,3 +10,7 @@ artifacts/
 *.pth
 .env
 .env.*
+.package_work/
+!pretrained/gutmim/model.pt
+!pretrained/gutmim/assets/taxonomy.pt
+!pretrained/gutmim/assets/cooccurrence.pt

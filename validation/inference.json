@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "input": "synthetic abundances on three frozen training-reference identities",
+  "sample_count": 2,
+  "real_token_counts": [
+    2,
+    1
+  ],
+  "token_embedding_shape": [
+    2,
+    2,
+    512
+  ],
+  "sample_embedding_shape": [
+    2,
+    512
+  ],
+  "checks": {
+    "strict_loading": "passed",
+    "finite_embeddings": "passed",
+    "padding_isolation": "passed",
+    "masked_abundance_reconstruction": "passed",
+    "masked_taxonomy_reconstruction": "passed",
+    "relocated_save_load": "passed"
+  },
+  "bundle_manifest_sha256": "c6d51aa692888368356c997253f2552cb6c24d8326266321a0a9104da76bfb20",
+  "source_equivalence": {
+    "status": "passed",
+    "maximum_absolute_error": {
+      "hidden_states": 0.0,
+      "abundance_prediction": 0.0,
+      "gate_weights": 0.0
+    },
+    "source_checkpoint_sha256": "6fccdbfb369ad93353f3fb0f99e21df5a13b672d9c762384684559b16c31ea93"
+  }
+}
