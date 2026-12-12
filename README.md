@@ -1,10 +1,10 @@
 # GutMIM
 
-GutMIM 提供肠道微生物群的表征提取、遮罩重建、用户数据预训练，以及通用分类和回归微调接口。本仓库提供真实预训练权重与冻结先验。
+GutMIM provides representation extraction, masked reconstruction, pretraining on user data, and general classification and regression fine-tuning for gut microbiome data. This repository includes pretrained weights and frozen priors.
 
-## 安装与权重
+## Installation and model weights
 
-先安装 Python、Git 和 Git LFS，克隆本仓库并进入仓库目录，然后执行：
+Install Python, Git, and Git LFS, clone this repository, and run the following commands from its root directory:
 
 ```bash
 git lfs install
@@ -12,14 +12,14 @@ git lfs pull
 python -m pip install .
 ```
 
-完整模型位于 [`pretrained/gutmim/`](pretrained/gutmim/)，其中的大文件由 Git LFS 管理。
-模型加载需要该目录中的全部文件，仅下载 `model.pt` 不足以运行。
-普通推理不会自动选择模型、下载训练数据或重新拟合先验。
+The complete model bundle is available in [`pretrained/gutmim/`](pretrained/gutmim/). Large files are managed with Git LFS.
+Model loading requires all files in that directory; downloading only `model.pt` is insufficient.
+Inference does not automatically select a model, download training data, or refit priors.
 
-## 提取表征
+## Extract representations
 
-输入是两个字典：样本到非负丰度的映射，以及特征到 taxonomy 字符串的映射。
-taxonomy 使用从 domain 到 genus 的六级分类；species 注释不参与模型输入。
+Provide two dictionaries: a mapping from samples to nonnegative feature abundances, and a mapping from features to taxonomy strings.
+Taxonomy uses six ranks from domain to genus; species annotations are excluded from model inputs.
 
 ```python
 import torch
@@ -40,15 +40,15 @@ with torch.inference_mode():
     token_output = model.encode(batch.model_inputs)
     sample_embeddings = model.encode(batch.model_inputs, pooling="mean")
 
-print(token_output["hidden_states"].shape)  # 样本数、序列长度、表征维度
-print(sample_embeddings.shape)             # 样本数、表征维度
+print(token_output["hidden_states"].shape)  # Samples, sequence length, embedding dimension
+print(sample_embeddings.shape)             # Samples, embedding dimension
 ```
 
-`batch.sample_ids` 和 `batch.token_keys` 保存输出对应关系；`batch.audit` 保存 taxonomy 解析记录。
-使用 GPU 时将加载参数改为 `device="cuda"`，并执行 `batch = batch.to("cuda")`。
-样本级聚合需要显式指定 `pooling="mean"`；PAD 不参与聚合。
+`batch.sample_ids` and `batch.token_keys` identify the corresponding outputs; `batch.audit` records taxonomy resolution.
+For GPU inference, load the model with `device="cuda"` and move the batch with `batch = batch.to("cuda")`.
+Sample-level pooling requires an explicit `pooling="mean"`; padding tokens are excluded.
 
-## 遮罩重建
+## Masked reconstruction
 
 ```python
 mask = torch.zeros_like(batch.model_inputs["input_mask"])
@@ -63,24 +63,23 @@ print(reconstruction["abundance_clr"])
 print(reconstruction["taxonomy_paths"])
 ```
 
-丰度预测处于 CLR 空间，不是原始丰度。taxonomy 输出为任务树节点路径、可信深度和 log score，
-节点对应关系见模型包的 `assets/vocabulary.json`。疾病预测还需要相应的已训练任务头。
+Abundance predictions are in CLR space rather than raw abundance units. Taxonomy outputs contain task-tree node paths, trusted depths, and log scores.
+Node mappings are available in `assets/vocabulary.json` within the model bundle. Disease prediction additionally requires a trained task head.
 
-## 命令行
+## Command line
 
-将上述两个输入字典分别保存为 JSON 后执行：
+Save the two input dictionaries as JSON files, then run:
 
 ```bash
 gutmim --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.json --pooling mean --output embeddings.json
 ```
 
-输出文件不会覆盖已有文件。
+Existing output files are not overwritten.
 
+## Pretrain from scratch
 
-## 完整从头预训练
-
-`pretrain_from_scratch(...)` 可以仅凭用户训练丰度与 taxonomy 构建参考树、词表、taxonomy 先验、co-occurrence 先验，并随机初始化主模型完成预训练；不需要下载已有模型。
-验证集只用于评估和选模，不参与资产构建。
+`pretrain_from_scratch(...)` builds a reference tree, vocabulary, taxonomy prior, and co-occurrence prior from user-provided training abundances and taxonomy, then pretrains a randomly initialized backbone. No existing model download is required.
+Validation data are used only for evaluation and model selection, never for asset construction.
 
 ```python
 from gutmim import pretrain_from_scratch, ScratchConfig, PretrainingConfig
@@ -93,37 +92,37 @@ result = pretrain_from_scratch(
 )
 ```
 
-仅从头预训练时可以跳过已发布权重的下载，直接安装源码软件包。
-完整参数、产物和数据约束见 [从头预训练说明](docs/from_scratch.md)。
-命令行：`gutmim-train --config examples/train_from_scratch.json`，此配置不需要 `model_dir`。
-31 项测试与独立从头训练的结果见 [验证报告](validation/from_scratch.json)。
+For training from scratch only, install the source package without downloading the published weights.
+See the [pretraining from scratch guide](docs/from_scratch.md) for parameters, outputs, and data requirements.
+Command line: `gutmim-train --config examples/train_from_scratch.json`; this configuration does not require `model_dir`.
+Results from 31 tests and an independent training run are available in the [validation report](validation/from_scratch.json).
 
-## 用户数据预训练与下游微调
+## Pretraining on user data and downstream fine-tuning
 
-先用用户提供的丰度、taxonomy 和可选标签建立数据集：
+Create a dataset from user-provided abundances, taxonomy, and optional labels:
 
 ```python
 from gutmim import GutMIMDataset
 train_data = GutMIMDataset(processor, abundance=train_abundance, taxonomy=taxonomy)
 ```
 
-继续预训练使用 `GutMIMPretrainer(model, PretrainingConfig(...)).fit(train_data)`；
-也可用 `GutMIMModel.from_assets(model_dir, seed=42)` 随机初始化主模型后训练，冻结先验和词表保持不变。
+Continue pretraining with `GutMIMPretrainer(model, PretrainingConfig(...)).fit(train_data)`.
+Alternatively, initialize the backbone randomly with `GutMIMModel.from_assets(model_dir, seed=42)` before training; the priors and vocabulary remain frozen.
 
-下游任务使用 `GutMIMForClassification.from_pretrained(model_dir, num_classes=2)` 或
-`GutMIMForRegression.from_pretrained(model_dir, num_targets=1)`，用带标签的 `GutMIMDataset`
-配合 `GutMIMTrainer` 训练。支持二分类、多分类、多标签分类，以及单目标和多目标回归。
+For downstream tasks, use `GutMIMForClassification.from_pretrained(model_dir, num_classes=2)` or
+`GutMIMForRegression.from_pretrained(model_dir, num_targets=1)`, and train with a labeled `GutMIMDataset` and `GutMIMTrainer`.
+Supported tasks include binary, multiclass, and multilabel classification, plus single-target and multi-target regression.
 
-可配置轮数、batch size、学习率、weight decay、设备、随机种子、遮罩比例、损失权重、
-类别/目标数量、任务头结构、dropout，以及是否冻结骨干。验证集由用户显式提供。
+Options include epochs, batch size, learning rate, weight decay, device, random seed, masking ratios, loss weights,
+class or target counts, task-head architecture, dropout, and backbone freezing. Validation data must be supplied explicitly.
 
-完整示例与参数说明见 [训练接口文档](docs/training.md)。
-17 项测试及五条短程训练链路的验证结果见 [训练验证报告](validation/training.json)。
-命令行可用 `gutmim-train --config examples/train_classification.json`；示例中的数据文件需由用户提供。
+See the [training interface guide](docs/training.md) for complete examples and parameters.
+Results from 17 tests and five short training workflows are available in the [training validation report](validation/training.json).
+Command line: `gutmim-train --config examples/train_classification.json`; provide the data files referenced by the example configuration.
 
-## Keystoneness 模式
+## Keystoneness mode
 
-使用 `GutMIMKeystoneness` 计算每个样本的模型内 K 评分、候选排序，以及 taxonomy、co-occurrence、abundance 三分支分配。
+Use `GutMIMKeystoneness` to compute model-based K scores for each sample, rank candidates, and allocate contributions across the taxonomy, co-occurrence, and abundance branches.
 
 ```python
 from gutmim import GutMIMKeystoneness
@@ -133,19 +132,20 @@ top_candidates = result.aggregate(rank="genus").rank(top_k=20)
 result.save("keystoneness.json")
 ```
 
-命令行使用 `gutmim --mode keystoneness --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.json --output keystoneness.json`。
-每样本 K 归一化为一，三分支 `C = K × gate` 且加和等于 K。K 用于模型内候选识别，生态学因果解释需要进一步验证。
-参数、分解定义和聚合规则见 [Keystoneness 说明](docs/keystoneness.md)。
-25 项测试及真实权重公式一致性检查的结果见 [Keystoneness 验证报告](validation/keystoneness.json)。
+Command line: `gutmim --mode keystoneness --model pretrained/gutmim --abundance abundance.json --taxonomy taxonomy.json --output keystoneness.json`.
+K scores sum to one within each sample. Branch contributions satisfy `C = K × gate` and sum to K.
+K supports candidate identification within the model; ecological causal interpretations require further validation.
+See the [Keystoneness guide](docs/keystoneness.md) for parameters, decomposition definitions, and aggregation rules.
+Results from 25 tests and formula-consistency checks using the pretrained weights are available in the [Keystoneness validation report](validation/keystoneness.json).
 
-## 已完成的初步验证
+## Initial validation
 
-已在计算节点完成软件安装、合成输入契约测试、真实权重严格加载、表征提取、PAD 隔离、遮罩重建、
-模型搬移后的保存加载，以及导出模型与原始预训练模型的输出一致性检查。
-具体形状、内容哈希和数值误差见 [`validation/inference.json`](validation/inference.json)。
+Validation on compute nodes covered package installation, synthetic input-contract tests, strict loading of pretrained weights, representation extraction,
+padding isolation, masked reconstruction, saving and reloading a relocated model bundle, and output agreement between the exported model and the original pretrained model.
+See [`validation/inference.json`](validation/inference.json) for tensor shapes, content hashes, and numerical errors.
 
-验证使用合成丰度与冻结训练词表中的 taxonomy 身份，确认软件推理链路和模型导出正确性；
-它不代表独立测试集上的疾病预测或生物学性能评估。
-模型包不包含优化器状态、训练样本、服务器路径或私人配置。
+These checks used synthetic abundances and taxonomy identities from the frozen training vocabulary to verify inference and model export.
+They do not establish disease-prediction or biological performance on an independent test set.
+The model bundle excludes optimizer state, training samples, server paths, and private configuration.
 
-自行导出模型或复验时，请参考 [模型包说明](docs/model_bundle.md) 和 `slurm/` 中的脚本。
+For exporting a model or repeating validation, see the [model bundle guide](docs/model_bundle.md) and the scripts in `slurm/`.
