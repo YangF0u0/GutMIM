@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=gutmim_training_check
-#SBATCH --partition=compute
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2

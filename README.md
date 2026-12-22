@@ -63,7 +63,7 @@ print(reconstruction["abundance_clr"])
 print(reconstruction["taxonomy_paths"])
 ```
 
-Abundance predictions are in CLR space rather than raw abundance units. Taxonomy outputs contain task-tree node paths, trusted depths, and log scores.
+Abundance masking recenters the visible tokens before inference and restores that reference in the returned CLR predictions. At least one real token must remain visible in each masked sample. Predictions are in CLR space rather than raw abundance units. Taxonomy outputs contain task-tree node paths, trusted depths, and log scores.
 Node mappings are available in `assets/vocabulary.json` within the model bundle. Disease prediction additionally requires a trained task head.
 
 ## Command line

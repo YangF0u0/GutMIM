@@ -159,11 +159,20 @@ class GutMIMModel(nn.Module):
                          "reference_match_depth", "cooccurrence_id", "co_available", "task_node_id"):
                 if name in inputs:
                     inputs[name] = inputs[name].masked_fill(taxonomy_mask, 0)
+        reference = None
+        if abundance_mask is not None:
+            visible = real & ~abundance_mask
+            if bool((abundance_mask.any(-1) & ~visible.any(-1)).any()):
+                raise ValueError("abundance reconstruction requires a visible token in each masked sample")
+            reference = (model_inputs["abund_vals"] * visible).sum(-1) / visible.sum(-1).clamp_min(1)
+            centered = model_inputs["abund_vals"] - reference.unsqueeze(-1)
+            inputs["abund_vals"] = centered.masked_fill(~visible, 0)
         result = self(inputs)
         output = {"input_mask": real}
         if abundance_mask is not None:
             output["abundance_positions"] = torch.nonzero(abundance_mask, as_tuple=False)
-            output["abundance_clr"] = result["abundance_prediction"][abundance_mask]
+            positions = output["abundance_positions"]
+            output["abundance_clr"] = result["abundance_prediction"][abundance_mask] + reference[positions[:, 0]]
         if taxonomy_mask is not None:
             output["taxonomy_positions"] = result["taxonomy_positions"]
             if result["taxonomy_logits"] is None:
