@@ -1,5 +1,7 @@
 # GutMIM
 
+The cohort-specific disease classification, transfer, PRISM, COCOA, Gut15, GutBugs and keystoneness workflows are maintained in [GutMIM-paper](https://github.com/YangF0u0/GutMIM-paper). They use this package and the public pretrained bundle.
+
 GutMIM provides representation extraction, masked reconstruction, pretraining on user data, and general classification and regression fine-tuning for gut microbiome data. This repository includes pretrained weights and frozen priors.
 
 ## Installation and model weights
