@@ -23,7 +23,7 @@
     "masked_taxonomy_reconstruction": "passed",
     "relocated_save_load": "passed"
   },
-  "bundle_manifest_sha256": "c6d51aa692888368356c997253f2552cb6c24d8326266321a0a9104da76bfb20",
+  "bundle_manifest_sha256": "4fb9b511a9937047d9f574c44e4e8f815201ad62b06e8bf143e63d804b9da2ef",
   "source_equivalence": {
     "status": "passed",
     "maximum_absolute_error": {
@@ -31,6 +31,6 @@
       "abundance_prediction": 0.0,
       "gate_weights": 0.0
     },
-    "source_checkpoint_sha256": "6fccdbfb369ad93353f3fb0f99e21df5a13b672d9c762384684559b16c31ea93"
+    "source_checkpoint_sha256": "c780a8f13b981fc7909f1075a63ff94327533d5386b269449308e0a10c8efb75"
   }
 }

@@ -12,6 +12,7 @@ git lfs pull
 python -m pip install .
 ```
 
+The bundled weights correspond to the manuscript checkpoint selected at optimization step 64,000.
 The complete model bundle is available in [`pretrained/gutmim/`](pretrained/gutmim/). Large files are managed with Git LFS.
 Model loading requires all files in that directory; downloading only `model.pt` is insufficient.
 Inference does not automatically select a model, download training data, or refit priors.
@@ -136,7 +137,7 @@ Command line: `gutmim --mode keystoneness --model pretrained/gutmim --abundance 
 K scores sum to one within each sample. Branch contributions satisfy `C = K × gate` and sum to K.
 K supports candidate identification within the model; ecological causal interpretations require further validation.
 See the [Keystoneness guide](docs/keystoneness.md) for parameters, decomposition definitions, and aggregation rules.
-Results from 25 tests and formula-consistency checks using the pretrained weights are available in the [Keystoneness validation report](validation/keystoneness.json).
+Unit tests and formula-consistency checks using the pretrained weights are available in the [Keystoneness validation report](validation/keystoneness.json).
 
 ## Initial validation
 
