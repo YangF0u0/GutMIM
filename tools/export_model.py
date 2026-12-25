@@ -1,6 +1,6 @@
 """Export explicitly supplied training assets into a portable inference bundle.
 
-Run on a compute node. Training checkpoint deserialization requires a trusted source.
+Training checkpoint deserialization requires a trusted source.
 """
 import argparse
 import dataclasses

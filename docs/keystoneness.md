@@ -83,8 +83,6 @@ gutmim --mode keystoneness --model pretrained/gutmim --abundance abundance.json 
 
 ## 验证
 
-`slurm/validate_keystoneness.slurm` 检查源实现的 K/C 公式一致性、归一化、PAD/批量不变性、
-分类汇总、hook 与模式恢复、JSON、命令行和任务模型包加载。比较所需的研究源码路径通过环境变量传入，
-不记录到公开报告。验证使用合成丰度，不复现特定疾病队列的筛选、统计或绘图流程。
+使用 `python -m unittest discover -s tests` 执行接口检查。真实权重的公式一致性检查见下方报告。
 
 已完成的真实权重检查见 [验证报告](../validation/keystoneness.json)：25 项测试通过，两个合成样本上 K 与源实现的最大差异为零，已发布权重保持不变。

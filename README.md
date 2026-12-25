@@ -143,7 +143,7 @@ Unit tests and formula-consistency checks using the pretrained weights are avail
 
 ## Initial validation
 
-Validation on compute nodes covered package installation, synthetic input-contract tests, strict loading of pretrained weights, representation extraction,
+Validation covered package installation, synthetic input-contract tests, strict loading of pretrained weights, representation extraction,
 padding isolation, masked reconstruction, saving and reloading a relocated model bundle, and output agreement between the exported model and the original pretrained model.
 See [`validation/inference.json`](validation/inference.json) for tensor shapes, content hashes, and numerical errors.
 
@@ -151,4 +151,4 @@ These checks used synthetic abundances and taxonomy identities from the frozen t
 They do not establish disease-prediction or biological performance on an independent test set.
 The model bundle excludes optimizer state, training samples, server paths, and private configuration.
 
-For exporting a model or repeating validation, see the [model bundle guide](docs/model_bundle.md) and the scripts in `slurm/`.
+For exporting a model or repeating validation, see the [model bundle guide](docs/model_bundle.md).

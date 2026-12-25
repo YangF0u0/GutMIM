@@ -150,20 +150,14 @@ regressor = GutMIMForRegression.from_finetuned("artifacts/regressor/model")
 `evaluate` 的分类指标为 accuracy，多标签指标为逐标签 accuracy，回归指标为 MAE/MSE。
 这些是通用接口，不包含特定疾病、队列或论文实验的业务流程。
 
-## JSON 与 Slurm
-
-`gutmim-train --config examples/train_classification.json` 可从用户文件运行分类训练。
-`examples/train_pretraining.json` 展示预训练参数。示例配置中的输入文件由用户提供，所有相对路径
-均相对于配置文件所在目录解释。模型权重和任务类型必须明确指定。
-
-在集群上，从 `train.slurm` 所在目录提交，设置 `GUTMIM_PYTHON` 和 `GUTMIM_TRAIN_CONFIG` 后执行：
+## JSON 配置运行
 
 ```bash
-mkdir -p logs
-sbatch train.slurm
+gutmim-train --config examples/train_classification.json
+gutmim-train --config examples/train_pretraining.json
 ```
 
-CPU 数量、GPU 资源和线程并行设置放在 Slurm 脚本中；使用 GPU 时同时选择训练设备 `cuda`。
+示例输入文件由用户提供，相对路径按配置文件所在目录解释。训练设备通过配置中的 `device` 选择。
 
 ## 初步训练验证
 

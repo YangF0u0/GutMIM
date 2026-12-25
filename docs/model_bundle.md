@@ -22,7 +22,7 @@ it omits optimizer state, training sample IDs, historical paths, and training lo
 
 ## Export
 
-Install the package in the prepared compute environment. Create a private JSON settings
+Install the package in the Python environment. Create a private JSON settings
 file outside the repository containing these explicit arguments:
 
 ```json
@@ -40,27 +40,23 @@ file outside the repository containing these explicit arguments:
 }
 ```
 
-Source paths are interpreted from the Slurm submission directory. The output must be new.
+Source paths are interpreted from the current working directory. The output must be new.
 Supply only a trusted training checkpoint: export reads its training serialization format.
 Public inference loads tensor-only assets with restricted PyTorch deserialization.
 Export verifies source asset hashes, retains the existing model tensor names, removes
 source-path metadata, checks the portable pool/vocabulary, and strictly loads model weights.
 
-From the directory containing `export.slurm`, set `GUTMIM_PYTHON` and `GUTMIM_EXPORT_ARGS`, then:
+From the repository root:
 
 ```bash
-mkdir -p logs
-sbatch export.slurm
+python tools/export_from_json.py export_settings.json
 ```
 
 ## Validation
 
-The synthetic contract tests use the Python standard library and the package dependencies. From the directory containing
-`validate.slurm`, set `GUTMIM_PYTHON` and `GUTMIM_MODEL`, then:
-
 ```bash
-mkdir -p logs
-sbatch validate.slurm
+python -m unittest discover -s tests
+python tools/validate_model.py --model pretrained/gutmim --report inference_check.json
 ```
 
 The validation checks strict model loading, PAD isolation,
@@ -71,14 +67,15 @@ merely because the source files compile.
 
 ## Scope
 
-The package exposes representations and reconstruction. Disease prediction requires a
-separately trained task head. Training orchestration, benchmarking, plotting, raw datasets,
-site configuration, and checkpoint histories stay outside the inference distribution.
+The package exposes representations, reconstruction, pretraining, and supervised task heads.
+Disease prediction requires a separately trained task head. Cohort-specific experiments and
+plotting are maintained in GutMIM-paper. Raw datasets and training checkpoint histories are
+not included in the model bundle.
 
 ## Published checkpoint
 
 The complete pretrained inference bundle is in `pretrained/gutmim/`; use Git LFS to retrieve
-its large assets. Initial compute-node validation is recorded in `validation/inference.json`.
+its large assets. Initial validation is recorded in `validation/inference.json`.
 Synthetic contract tests run with `python -m unittest discover -s tests -v`.
 To compare against a trusted source checkpoint, pass the paired `--source-settings` and
 `--source-root` arguments to `tools/validate_model.py`; these paths are site-local inputs

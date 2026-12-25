@@ -83,4 +83,3 @@ gutmim-train --config examples/train_from_scratch.json
 ```
 
 配置使用 `mode="from_scratch"`，不接受 `model_dir`。示例输入文件由用户提供，相对路径按配置文件所在目录解释。
-集群上可复用 `slurm/train.slurm`，从该脚本所在目录按 `mkdir -p logs`、`sbatch train.slurm` 顺序提交。

@@ -1,4 +1,4 @@
-"""Short compute-node training checks with synthetic labels and frozen reference assets."""
+"""Short training checks with synthetic labels and frozen reference assets."""
 import argparse
 import gc
 from pathlib import Path

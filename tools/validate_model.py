@@ -1,4 +1,4 @@
-"""Compute-node inference checks, with an optional trusted source-model comparison."""
+"""Inference checks, with an optional trusted source-model comparison."""
 import argparse
 import json
 from pathlib import Path
