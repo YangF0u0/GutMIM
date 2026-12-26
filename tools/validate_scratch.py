@@ -6,7 +6,7 @@ import torch
 from gutmim import (ScratchConfig,PretrainingConfig,pretrain_from_scratch,build_scratch_bundle,
                     GutMIMModel,GutMIMProcessor,GutMIMForClassification,GutMIMKeystoneness)
 from gutmim.artifacts import read_json,write_json
-from gutmim.train_cli import run
+from gutmim.train_cli import run, build_parser
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--tests",required=True);parser.add_argument("--report",required=True)
@@ -61,14 +61,15 @@ def main():
             scores=GutMIMKeystoneness(restored,processor).score(abundance=validation,taxonomy=taxonomy)
             assert len(scores.sample_audit)==2
             write_json(root/"train.json",train);write_json(root/"taxonomy.json",taxonomy);write_json(root/"validation.json",validation)
-            configuration={"mode":"from_scratch","train":{"abundance":"train.json","taxonomy":"taxonomy.json"},
-                "validation":{"abundance":"validation.json","taxonomy":"taxonomy.json"},"output_dir":"cli_training",
-                "scratch":{"max_length":2,"taxonomy_steps":2,"taxonomy_batch_size":8,"taxonomy_eval_interval":1,"taxonomy_validation_pairs":8},
-                "training":{"epochs":1,"batch_size":2,"max_steps":1},"model_config":model_kwargs}
-            write_json(root/"config.json",configuration)
-            cli=run(root/"config.json")
+            argv=["from-scratch","--train-abundance",str(root/"train.json"),"--train-taxonomy",str(root/"taxonomy.json"),
+                "--validation-abundance",str(root/"validation.json"),"--validation-taxonomy",str(root/"taxonomy.json"),
+                "--output",str(root/"cli_training"),"--max-length","2","--taxonomy-steps","2","--taxonomy-batch-size","8",
+                "--taxonomy-eval-interval","1","--taxonomy-validation-pairs","8","--epochs","1","--batch-size","2","--max-steps","1"]
+            for key,value in model_kwargs.items():
+                flag="--model-max-length" if key=="max_len" else "--"+key.replace("_","-")
+                argv.extend([flag,str(value)])
+            cli=run(build_parser().parse_args(argv))
             assert cli["history"]["optimizer_steps"]==1
-            assert "model_dir" not in configuration
     write_json(args.report,{"status":"passed","scope":"short synthetic-data full-scratch integration; not convergence or biological performance evaluation",
         "unit_tests":{"status":"passed","count":outcome.testsRun},"pretrained_assets_used":False,"external_asset_reads":0,
         "checked_asset_loads":len(reads),"optimizer_steps":2,"checks":{name:"passed" for name in

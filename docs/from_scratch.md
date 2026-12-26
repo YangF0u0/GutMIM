@@ -79,7 +79,10 @@ scratch_training/
 ## 命令行
 
 ```bash
-gutmim-train --config examples/train_from_scratch.json
+gutmim-train from-scratch \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --output artifacts/scratch_training --epochs 3 --batch-size 8 \
+  --taxonomy-steps 2000 --device cpu
 ```
 
-配置使用 `mode="from_scratch"`，不接受 `model_dir`。示例输入文件由用户提供，相对路径按配置文件所在目录解释。
+此命令不需要已有模型。输入文件由用户提供，相对路径按当前工作目录解释。用 `gutmim-train from-scratch --help` 查看先验、骨干结构及训练参数。

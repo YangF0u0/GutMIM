@@ -12,8 +12,7 @@ def require(condition, message):
     if not bool(condition):
         raise AssertionError(message)
 
-def compare_source(settings_path, source_root, batch, packaged_model):
-    settings = json.loads(Path(settings_path).read_text(encoding="utf-8"))
+def compare_source(settings, source_root, batch, packaged_model):
     sys.path.insert(0, str(Path(source_root).resolve()))
     from model.config import ModelConfig
     from model.pretrain_model import GutTUMPretrainModel
@@ -39,11 +38,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
     parser.add_argument("--report")
-    parser.add_argument("--source-settings")
+    for flag in ('checkpoint', 'pool', 'taxonomy', 'vocabulary', 'cooccurrence', 'corpus'):
+        parser.add_argument('--source-' + flag)
     parser.add_argument("--source-root")
     args = parser.parse_args()
-    if bool(args.source_settings) != bool(args.source_root):
-        parser.error("source settings and source root must be provided together")
+    fields = {'checkpoint': args.source_checkpoint, 'pool': args.source_pool,
+              'taxonomy_asset': args.source_taxonomy, 'vocabulary': args.source_vocabulary,
+              'cooccurrence_asset': args.source_cooccurrence, 'cooccurrence_corpus': args.source_corpus}
+    values = [args.source_root, *fields.values()]
+    if any(values) and not all(values):
+        parser.error('source comparison requires --source-root and all six --source-* asset paths')
     processor = GutMIMProcessor.from_pretrained(args.model)
     model = GutMIMModel.from_pretrained(args.model)
     paths = [processor.vocabulary.data_path_by_key[key]
@@ -83,8 +87,8 @@ def main():
                          "masked_abundance_reconstruction": "passed", "masked_taxonomy_reconstruction": "passed",
                          "relocated_save_load": "passed"},
               "bundle_manifest_sha256": sha256(Path(args.model) / "manifest.json")}
-    if args.source_settings:
-        report["source_equivalence"] = compare_source(args.source_settings, args.source_root, batch, model)
+    if args.source_root:
+        report["source_equivalence"] = compare_source(fields, args.source_root, batch, model)
     if args.report:
         write_json(args.report, report)
     print(json.dumps(report, indent=2))

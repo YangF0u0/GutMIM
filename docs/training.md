@@ -150,16 +150,27 @@ regressor = GutMIMForRegression.from_finetuned("artifacts/regressor/model")
 `evaluate` 的分类指标为 accuracy，多标签指标为逐标签 accuracy，回归指标为 MAE/MSE。
 这些是通用接口，不包含特定疾病、队列或论文实验的业务流程。
 
-## JSON 配置运行
+## 命令行运行
 
 ```bash
-gutmim-train --config examples/train_classification.json
-gutmim-train --config examples/train_pretraining.json
+gutmim-train classification --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --train-labels inputs/train_labels.json --num-classes 2 \
+  --output artifacts/classifier --epochs 3 --batch-size 8 --learning-rate 0.00001
+
+gutmim-train pretrain --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --output artifacts/pretraining --initialization pretrained \
+  --epochs 3 --batch-size 8 --taxonomy-mask-ratio 0.15 --abundance-mask-ratio 0.15
+
+gutmim-train regression --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --train-labels inputs/train_targets.json --num-targets 1 \
+  --output artifacts/regressor --regression-loss huber --huber-delta 1.0
 ```
 
-示例输入文件由用户提供，相对路径按配置文件所在目录解释。训练设备通过配置中的 `device` 选择。
-
-## 初步训练验证
-
-`validation/training.json` 记录了合成数据上的短程检查：分类、回归、多标签、随机初始化主模型预训练、已发布真实权重继续预训练，以及模型保存加载。
-这些检查验证接口、梯度和资产边界，不作为任务性能、收敛性或跨队列泛化能力的证据。
+输入文件由用户提供，相对路径按当前工作目录解释。使用 `--device cpu` 或 `--device cuda` 选择设备。
+验证集需要一起提供 `--validation-abundance`、`--validation-taxonomy` 以及监督任务的 `--validation-labels`。
+多标签分类添加 `--multilabel`；仅训练任务头添加 `--freeze-backbone`。
+`--initialization random` 使用已有词表和先验随机初始化骨干；完全从头预训练参见 [从头预训练](from_scratch.md)。
+运行 `gutmim-train <command> --help` 查看该命令的全部选项，无需创建运行配置文件。

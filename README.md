@@ -97,8 +97,12 @@ result = pretrain_from_scratch(
 
 For training from scratch only, install the source package without downloading the published weights.
 See the [pretraining from scratch guide](docs/from_scratch.md) for parameters, outputs, and data requirements.
-Command line: `gutmim-train --config examples/train_from_scratch.json`; this configuration does not require `model_dir`.
-Results from 31 tests and an independent training run are available in the [validation report](validation/from_scratch.json).
+```bash
+gutmim-train from-scratch \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --output artifacts/scratch_training --epochs 3 --batch-size 8 \
+  --taxonomy-steps 2000 --device cpu
+```
 
 ## Pretraining on user data and downstream fine-tuning
 
@@ -120,8 +124,27 @@ Options include epochs, batch size, learning rate, weight decay, device, random 
 class or target counts, task-head architecture, dropout, and backbone freezing. Validation data must be supplied explicitly.
 
 See the [training interface guide](docs/training.md) for complete examples and parameters.
-Results from 17 tests and five short training workflows are available in the [training validation report](validation/training.json).
-Command line: `gutmim-train --config examples/train_classification.json`; provide the data files referenced by the example configuration.
+```bash
+gutmim-train classification --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --train-labels inputs/train_labels.json --num-classes 2 \
+  --output artifacts/classifier --epochs 3 --batch-size 8 --learning-rate 0.00001
+
+gutmim-train pretrain --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --output artifacts/pretraining --initialization pretrained \
+  --epochs 3 --batch-size 8 --taxonomy-mask-ratio 0.15 --abundance-mask-ratio 0.15
+
+gutmim-train regression --model pretrained/gutmim \
+  --train-abundance inputs/train_abundance.json --train-taxonomy inputs/taxonomy.json \
+  --train-labels inputs/train_targets.json --num-targets 1 \
+  --output artifacts/regressor --regression-loss huber --huber-delta 1.0
+```
+
+Supply your own abundance, taxonomy, and label data files. Paths are relative to the current working directory.
+Use `gutmim-train <command> --help` for available parameters. Add `--multilabel` for multilabel classification,
+`--freeze-backbone` to train only the task head, or `--initialization random` to pretrain a new backbone with existing priors.
+Validation uses `--validation-abundance`, `--validation-taxonomy`, and, for supervised tasks, `--validation-labels`; provide the complete set together.
 
 ## Keystoneness mode
 
@@ -139,13 +162,11 @@ Command line: `gutmim --mode keystoneness --model pretrained/gutmim --abundance 
 K scores sum to one within each sample. Branch contributions satisfy `C = K × gate` and sum to K.
 K supports candidate identification within the model; ecological causal interpretations require further validation.
 See the [Keystoneness guide](docs/keystoneness.md) for parameters, decomposition definitions, and aggregation rules.
-Unit tests and formula-consistency checks using the pretrained weights are available in the [Keystoneness validation report](validation/keystoneness.json).
 
-## Initial validation
+## Validation
 
 Validation covered package installation, synthetic input-contract tests, strict loading of pretrained weights, representation extraction,
 padding isolation, masked reconstruction, saving and reloading a relocated model bundle, and output agreement between the exported model and the original pretrained model.
-See [`validation/inference.json`](validation/inference.json) for tensor shapes, content hashes, and numerical errors.
 
 These checks used synthetic abundances and taxonomy identities from the frozen training vocabulary to verify inference and model export.
 They do not establish disease-prediction or biological performance on an independent test set.

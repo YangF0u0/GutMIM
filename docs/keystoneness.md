@@ -84,5 +84,3 @@ gutmim --mode keystoneness --model pretrained/gutmim --abundance abundance.json 
 ## 验证
 
 使用 `python -m unittest discover -s tests` 执行接口检查。真实权重的公式一致性检查见下方报告。
-
-已完成的真实权重检查见 [验证报告](../validation/keystoneness.json)：25 项测试通过，两个合成样本上 K 与源实现的最大差异为零，已发布权重保持不变。

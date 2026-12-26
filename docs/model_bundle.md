@@ -22,35 +22,22 @@ it omits optimizer state, training sample IDs, historical paths, and training lo
 
 ## Export
 
-Install the package in the Python environment. Create a private JSON settings
-file outside the repository containing these explicit arguments:
-
-```json
-{
-  "checkpoint": "checkpoint.pt",
-  "pool": "pool_manifest.json",
-  "nodes": "reference_nodes.json",
-  "reference": "reference_lineages.txt",
-  "vocabulary": "task_vocabulary.json",
-  "taxonomy_asset": "taxonomy_prior.pt",
-  "cooccurrence_asset": "cooccurrence_prior.pt",
-  "cooccurrence_corpus": "corpus_manifest.json",
-  "output": "portable_model",
-  "taxonomy_source": "SILVA"
-}
-```
-
-Source paths are interpreted from the current working directory. The output must be new.
-Supply only a trusted training checkpoint: export reads its training serialization format.
-Public inference loads tensor-only assets with restricted PyTorch deserialization.
-Export verifies source asset hashes, retains the existing model tensor names, removes
-source-path metadata, checks the portable pool/vocabulary, and strictly loads model weights.
-
-From the repository root:
+Install the package, then export using explicit paths from the repository root:
 
 ```bash
-python tools/export_from_json.py export_settings.json
+python tools/export_model.py \
+  --checkpoint checkpoint.pt --pool pool_manifest.json \
+  --nodes reference_nodes.json --reference reference_lineages.txt \
+  --vocabulary task_vocabulary.json --taxonomy-asset taxonomy_prior.pt \
+  --cooccurrence-asset cooccurrence_prior.pt --cooccurrence-corpus corpus_manifest.json \
+  --output portable_model --taxonomy-source SILVA
 ```
+
+Paths are resolved from the current working directory. The output directory must be new.
+Supply a trusted training checkpoint. Export verifies source asset hashes, removes source-path
+metadata, checks the portable pool and vocabulary, and strictly loads model weights.
+Bundle JSON files describe model structure, identity assets, preprocessing, and content hashes;
+they are required for model loading and are not user-written run configurations.
 
 ## Validation
 
@@ -75,9 +62,16 @@ not included in the model bundle.
 ## Published checkpoint
 
 The complete pretrained inference bundle is in `pretrained/gutmim/`; use Git LFS to retrieve
-its large assets. Initial validation is recorded in `validation/inference.json`.
+its large assets.
 Synthetic contract tests run with `python -m unittest discover -s tests -v`.
-To compare against a trusted source checkpoint, pass the paired `--source-settings` and
-`--source-root` arguments to `tools/validate_model.py`; these paths are site-local inputs
-and are never recorded in the public validation report. The source comparison checks
-hidden states, abundance predictions, and fusion gate weights on identical canonical inputs.
+To compare against a trusted source checkpoint, supply the source implementation and its assets:
+
+```bash
+python tools/validate_model.py --model pretrained/gutmim \
+  --source-root source_code --source-checkpoint checkpoint.pt \
+  --source-pool pool_manifest.json --source-taxonomy taxonomy_prior.pt \
+  --source-vocabulary task_vocabulary.json --source-cooccurrence cooccurrence_prior.pt \
+  --source-corpus corpus_manifest.json
+```
+
+The comparison checks hidden states, abundance predictions, and fusion gate weights on identical canonical inputs.
